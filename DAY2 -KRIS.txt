@@ -246,6 +246,24 @@ O IA     10.10.34.129/32 [110/21] via 10.1.2.5, 00:00:18, Ethernet0/2
 
 answer: 10.10.32.0/22
 
+ROUTE FILTER 
+
+@R2
+conf t
+ ip prefix-list NOLOOP seq 10 deny 10.10.8.0/22 ge 24
+ ip prefix-list NOLOOP seq 20 deny 10.10.32.0/22 ge 25
+ ip prefix-list NOLOOP seq 30 permit 0.0.0.0/0 le 32
+ !
+ router ospf 1
+ area 0 filter-list prefix NOLOOP in 
+end
+
+### ADVANCE OSPF CONCEPTS : STUB AREAS
+
+
+
+
+
 
 
 

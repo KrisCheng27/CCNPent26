@@ -1,0 +1,193 @@
+@R3
+
+CHANGING NETWORK TYPE and hello and dead interval
+conf t
+ int e1/2
+  ip ospf network point-to-point
+  ip ospf hello-interval 15
+  ip ospf dead-interval 60
+  end
+
+sh ip ospf neighbor
+sh ip route ospf
+
+
+Neighbor ID     Pri   State           Dead Time   Address         Interface
+2.2.2.2           1   FULL/BDR        00:00:38    10.1.2.5        Ethernet0/2
+2.2.2.2           1   FULL/BDR        00:00:37    10.1.1.5        Ethernet1/1
+4.4.4.4           0   FULL/  -        00:00:57    10.1.1.10       Ethernet1/2
+5.5.5.5           1   FULL/DR         00:00:35    10.1.2.10       Ethernet1/0
+
+Full state si 4.4.4.4 (R4)
+
+=================
+@R2 and R6
+sh run | s ospf
+
+FIXING THE STUB AREA
+@R2
+conf t
+ router ospf 1
+ area 26 stub no-summary
+ end
+
+
+=================
+ipv6 compression rules
+
+1. 2001:db8::/64 - documentation
+2. ::/0 - link local
+3. fe80::a:0:0:f/10 - reserved
+4. fd00:0:0:3000::/64
+5. ::1/128
+6. ff00::beef:a00a:aa0:0:0/12
+
+
+Subnet for 4 offices using the network address fd00:2::/88
+
+Convert: 4 office -  2 bits
+A = 88+2 = /90 = [6th butas, 3rd hexa, 4i]
+I = fd00:0002:0000:0000:0000:0000:0000:0000/90
+		  	    :0000:
+			    :0040:
+			    :0080:
+			    :00C0:
+   
+
+--
+
+Subnet for 52 offices using the network address fd00:3:0:33::/112
+Determine the 6th Subnet
+- Applu the FIRST ip TO r1
+- aPPLY THE  LAST IP TO R2
+
+C: 52 = 6 BITS
+A: /112 + 6 BITS = /118 [8TH, 2ND, 4i]
+i:
+
+fd00:0003:0000:0033:0000:0000:0000:0000 / 118
+1                                 :0000
+2				  :0400
+3				  :0C00
+4                                 :0800
+5                                 :1000
+6                                 :1400
+                                  :1800 - next network
+
+Network: fd00:0003:0000:0033:0000:0000:0000:1400/118
+1st IP: fd00:0003:0000:0033:0000:0000:0000:1401/118
+	fd00:3:0:33::1401/118
+NON ANY:
+1ST ANY: 
+Last ANY IP: fd00:0003:0000:0033:0000:0000:0000:17ff/118
+	fd00:3:0:33::17ff/118
+
+
+--
+@R2
+conf t
+ipv6 unicast-routing
+  int e0/2
+ no shut
+ ipv6 add fd00:3:0:33::1401/118
+end
+
+@r3
+ipv6 unicast-routing
+  int e0/2
+ no shut
+ ipv6 add fd00:3:0:33::17ff/118
+end
+
+==
+
+EXAMPLE: 
+
+Subnet for 270 offices using the network address fd00:4:231:0:AA::/90
+Determine the 3RD Subnet
+- Apply the First IP to R1  e0/2
+- Apply the Last IP to R2 e0/2
+- Make sure no Reserved Anycast address is used
+
+
+C - 270 - 9 bits
+A / 90 + 9 = /99 [7th butas, 1st, 2i]
+I 
+
+fd00:0004:0231:0000:0000:00AA:0000:0000/90
+                             :0000:     
+                             :2000:
+                             :4000:     
+                             :6000 - 1 = 5FFF    
+                             
+
+1st IP:   fd00:0004:0231:0000:0000:00AA:4001:0001/90
+          fd00:4:231:0:AA:4001:1/90
+Non
+Last IP:  fd00:0004:0231:0000:0000:00AA:5FFF:FFFF/90
+  	  fd00:4:231:0:AA:5FFF:FFFF/90
+
+
+
+---
+@R2
+conf t
+ipv6 unicast-routing
+  int e0/2
+ no shut
+ ipv6 add fd00:4:231:0:AA:4001:1/90
+end
+
+@R3
+
+ipv6 unicast-routing
+  int e0/2
+ no shut
+ ipv6 add fd00:4:231:0:AA:4001:1/90
+end
+
+------------
+
+DHCPv6 CONFIGURATION
+
+@C2
+conf t
+ ipv6 dhcp pool HRDEPT
+ address prefix fd00:6::/64
+ domain-name HRDEPT
+ !
+ int vlan 100 
+   ipv6 add fd00:6::66/64
+   dhcp server HRDEPT
+   ipv6 nd managed-config-flag
+   ipv6 nd other-config-flag
+
+@C1
+conf t
+ int e0/1
+ no shut
+ switchport mode access
+ switchport access vlan 100
+end
+
+@S1
+conf t
+ int e0/1
+ no shut
+ ipv6 ena
+ ipv6 add dhcp
+end
+
+sh ipv6 int brie
+
+
+
+
+
+
+
+
+
+
+
+
